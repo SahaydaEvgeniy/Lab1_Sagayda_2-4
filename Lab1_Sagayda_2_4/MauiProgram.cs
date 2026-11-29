@@ -52,7 +52,8 @@ namespace Lab1_Sagayda_2_4
             builder.Services.AddSingleton<Repositories.IStudentRepository>(services =>
                 new Repositories.StudentRepository(
                     Path.Combine(FileSystem.Current.AppDataDirectory, "students.db3"),
-                    services.GetRequiredService<IStudentCardProtection>()));
+                    services.GetRequiredService<IStudentCardProtection>(),
+                    services.GetRequiredService<ILogger<Repositories.StudentRepository>>()));
             builder.Services.AddSingleton<ThemeService>();
             builder.Services.AddSingleton<DeepLinkService>();
             builder.Services.AddSingleton<Microsoft.Maui.Networking.IConnectivity>(Microsoft.Maui.Networking.Connectivity.Current);

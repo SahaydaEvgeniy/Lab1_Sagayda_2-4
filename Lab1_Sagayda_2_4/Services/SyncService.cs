@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Lab1_Sagayda_2_4.Repositories;
@@ -10,6 +10,7 @@ namespace Lab1_Sagayda_2_4.Services;
 public sealed class SyncService : INotifyPropertyChanged, IDisposable
 {
     private readonly IStudentRepository _repository;
+    private readonly ILogger<SyncService> _logger;
     private readonly HttpClient _httpClient;
     private readonly IConnectivity _connectivity;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
@@ -17,9 +18,10 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
     private bool _started;
     private int _countRevision;
 
-    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity)
+    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity, ILogger<SyncService> logger)
     {
         _repository = repository;
+        _logger = logger;
         _httpClient = httpClient;
         _connectivity = connectivity;
     }
@@ -64,7 +66,7 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
         catch (Exception ex)
         {
             count = null;
-            Debug.WriteLine($"[Sync] Count error: {ex}");
+            _logger.LogError(ex, "Failed to read pending synchronization count");
         }
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -85,6 +87,7 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
         var acknowledged = 0;
         var ignoredOlder = 0;
         var encryptedFieldSupported = false;
+        _logger.LogInformation("Synchronization started");
         SetState(true, "Виконується синхронізація…");
         try
         {
@@ -128,33 +131,44 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
                     acknowledged++;
                     if (receipt.Status == "IgnoredOlder") ignoredOlder++;
                     await RefreshPendingCountAsync();
-                    Debug.WriteLine($"[Sync] Acknowledged {change.OperationId}: {receipt.Status}.");
+                    _logger.LogInformation("Sync operation {OperationId} acknowledged: {Status}", change.OperationId, receipt.Status);
+                    if (receipt.Status == "IgnoredOlder")
+                        _logger.LogWarning("Server ignored older operation {OperationId}", change.OperationId);
                 }
             }
 
+            _logger.LogInformation("Synchronization completed: {AcknowledgedCount} acknowledged; {IgnoredOlderCount} older operations", acknowledged, ignoredOlder);
             SetState(true, acknowledged == 0 ? "Немає змін для надсилання."
                 : $"Підтверджено операцій: {acknowledged}."
                     + (ignoredOlder > 0 ? $" Сервер уже мав новіші дані для {ignoredOlder} операцій." : ""));
         }
         catch (OperationCanceledException)
         {
+            if (token.IsCancellationRequested)
+                _logger.LogInformation("Synchronization stopped with application lifetime");
+            else
+                _logger.LogWarning("Synchronization timed out; unacknowledged operations retained");
             SetState(true, token.IsCancellationRequested ? "Синхронізацію зупинено."
                 : "Час очікування сервера минув. Зміни залишилися в черзі.");
         }
-        catch (NotSupportedException)
+        catch (NotSupportedException ex)
         {
+            _logger.LogWarning(ex, "API does not support encrypted student cards; operations retained");
             SetState(true, "Перезапустіть локальний API з оновленим кодом. Зміни залишилися в черзі.");
         }
         catch (HttpRequestException ex)
         {
-            Debug.WriteLine($"[Sync] HTTP error: {ex}");
+            if (ex.StatusCode is null)
+                _logger.LogWarning(ex, "Synchronization server unavailable; unacknowledged operations retained");
+            else
+                _logger.LogError(ex, "Synchronization HTTP failure: {StatusCode}; unacknowledged operations retained", (int)ex.StatusCode.Value);
             SetState(true, ex.StatusCode is { } code
                 ? $"Сервер повернув HTTP {(int)code}. Непідтверджені зміни залишилися в черзі."
                 : "Сервер недоступний. Зміни залишилися в черзі; спробуйте синхронізувати ще раз.");
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Sync] Error: {ex}");
+            _logger.LogError(ex, "Synchronization failed; unacknowledged operations retained");
             SetState(true, "Синхронізацію перервано. Непідтверджені зміни залишилися в черзі.");
         }
         finally

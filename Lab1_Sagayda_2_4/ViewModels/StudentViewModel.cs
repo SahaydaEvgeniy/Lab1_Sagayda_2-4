@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Windows.Input;
 using Lab1_Sagayda_2_4.Models;
 using Lab1_Sagayda_2_4.Services;
@@ -15,6 +15,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
     private readonly IAppStateService _appStateService;
 
     private readonly IStudentRepository _repository;
+    private readonly ILogger<StudentViewModel> _logger;
     private bool _isBusy;
 
     public bool IsBusy
@@ -52,10 +53,11 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     public ICommand DeleteStudentCommand { get; }
 
-    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService)
+    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService, ILogger<StudentViewModel> logger)
     {
         _appStateService = appStateService;
         _repository = repository;
+        _logger = logger;
         Sync = syncService;
         Students = appStateService.Students;
         LoadCommand = new Command(async () => await RunOperationAsync(LoadStudentsAsync,
@@ -149,12 +151,13 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     private async Task LoadStudentsAsync()
     {
+        _logger.LogInformation("Loading student list");
         var students = await _repository.GetAllAsync();
         // Replace the UI snapshot only after a successful read. It is not a storage trigger.
         Students.Clear();
         foreach (var student in students)
             Students.Add(student);
-        Debug.WriteLine($"[Student List] Loaded from SQLite: {Students.Count}.");
+        _logger.LogInformation("Student list loaded: {StudentCount} records", Students.Count);
         await RefreshPendingCountAsync();
     }
 
@@ -169,6 +172,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
         };
         await _repository.SaveAsync(student);
         Students.Add(student);
+        _logger.LogInformation("Student added: {StudentId}", student.Id);
 
         FullName = string.Empty;
         Group = string.Empty;
@@ -181,7 +185,8 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
     {
         if (student is not null)
         {
-            await _repository.DeleteAsync(student);
+            var deleted = await _repository.DeleteAsync(student);
+            _logger.LogInformation("Student deletion completed: {StudentId}; affected rows: {AffectedRows}", student.Id, deleted);
             var current = _appStateService.FindStudent(student.Id);
             if (current is not null)
                 Students.Remove(current);
@@ -200,6 +205,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
         };
 
         await Shell.Current.GoToAsync("studentdetail", parameters);
+        _logger.LogInformation("Student details opened: {StudentId}", student.Id);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -236,7 +242,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Student List] Error: {ex}");
+            _logger.LogError(ex, "Student list operation {Operation} failed", operation.Method.Name);
             SetError(errorMessage);
         }
         finally

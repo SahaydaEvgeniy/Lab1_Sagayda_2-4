@@ -3,7 +3,7 @@ using System.Windows.Input;
 using Lab1_Sagayda_2_4.Models;
 using Lab1_Sagayda_2_4.Services;
 using Lab1_Sagayda_2_4.Repositories;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Lab1_Sagayda_2_4.ViewModels;
 
@@ -14,6 +14,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
     private double _averageScore;
     private string _studentCardNumber = string.Empty;
     private readonly IStudentRepository _repository;
+    private readonly ILogger<StudentDetailViewModel> _logger;
     private bool _isBusy;
 
     public bool IsBusy
@@ -43,10 +44,11 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
 
     public ICommand CopyLinkCommand { get; }
 
-    public StudentDetailViewModel(IAppStateService appStateService, IStudentRepository repository)
+    public StudentDetailViewModel(IAppStateService appStateService, IStudentRepository repository, ILogger<StudentDetailViewModel> logger)
     {
         _appStateService = appStateService;
         _repository = repository;
+        _logger = logger;
         CopyLinkCommand = new Command(async () =>
             await Clipboard.Default.SetTextAsync(StudentLink),
             () => _originalStudent is not null);
@@ -129,7 +131,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
             return;
 
         _appStateService.StudentDraft = new StudentEditDraft(_originalStudent, AverageScore, StudentCardNumber);
-        Debug.WriteLine("[Student Draft] Saved: чернетку форми збережено в стані сесії.");
+        _logger.LogDebug("Student edit draft saved for {StudentId}", StudentId);
     }
 
     public void RestoreDraft()
@@ -139,7 +141,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
         {
             AverageScore = draft.AverageScore;
             StudentCardNumber = draft.StudentCardNumber;
-            Debug.WriteLine("[Student Draft] Restored: чернетку форми відновлено.");
+            _logger.LogDebug("Student edit draft restored for {StudentId}", StudentId);
         }
     }
 
@@ -170,7 +172,9 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
             StudentCardNumber = StudentCardNumber
         };
 
+        _logger.LogInformation("Saving student details: {StudentId}", updatedStudent.Id);
         await _repository.SaveAsync(updatedStudent);
+        _logger.LogInformation("Student details saved: {StudentId}", updatedStudent.Id);
 
         var parameters = new ShellNavigationQueryParameters
         {
@@ -194,7 +198,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[Student Details] Error: {ex}");
+            _logger.LogError(ex, "Student details operation {Operation} failed for {StudentId}", operation.Method.Name, StudentId);
             SetError(errorMessage);
         }
         finally

@@ -20,11 +20,17 @@ public class SettingsViewModel : INotifyPropertyChanged
         _logger = logger;
         GoBackCommand = new Command(async () =>
             await Shell.Current.GoToAsync(".."));
+        OpenLogsCommand = new Command(async () =>
+        {
+            try { await Shell.Current.GoToAsync("logs"); }
+            catch (Exception ex) { _logger.LogError(ex, "Failed to open local log viewer"); }
+        });
         TestTaskExceptionCommand = new Command(async () => await TestExceptionAsync(false), () => !IsTesting);
         TestFatalExceptionCommand = new Command(async () => await TestExceptionAsync(true), () => !IsTesting);
     }
 
     public ICommand GoBackCommand { get; }
+    public ICommand OpenLogsCommand { get; }
     public ICommand TestTaskExceptionCommand { get; }
     public ICommand TestFatalExceptionCommand { get; }
 

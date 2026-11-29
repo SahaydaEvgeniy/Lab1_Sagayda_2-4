@@ -8,6 +8,7 @@ namespace Lab1_Sagayda_2_4
             MainShellContent.Content = mainPage;
             Routing.RegisterRoute("studentdetail", typeof(Views.StudentDetailPage));
             Routing.RegisterRoute("settings", typeof(Views.SettingsPage));
+            Routing.RegisterRoute("logs", typeof(Views.LogsPage));
             mainPage.Loaded += (_, _) => deepLinkService.SetShellReady(this);
         }
     }

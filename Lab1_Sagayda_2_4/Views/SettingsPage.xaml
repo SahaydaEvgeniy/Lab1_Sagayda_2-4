@@ -25,6 +25,7 @@
 
             <Label Text="{Binding ThemeDescription}" />
             <Label Text="Вибір зберігається автоматично та застосовується до всіх сторінок." />
+            <Button Command="{Binding OpenLogsCommand}" Text="Журнал застосунку" />
 
             <VerticalStackLayout IsVisible="{Binding IsDebugBuild}" Spacing="12">
                 <Label FontAttributes="Bold" FontSize="22" Text="Діагностика (Debug)" />

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:Lab1_Sagayda_2_4.Models"
+             xmlns:viewModels="clr-namespace:Lab1_Sagayda_2_4.ViewModels"
+             x:Class="Lab1_Sagayda_2_4.Views.LogsPage"
+             x:DataType="viewModels:LogsViewModel" Title="Журнал застосунку">
+    <Grid Padding="20" RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
+        <Label Text="Журнал застосунку" FontSize="24" FontAttributes="Bold" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Picker Title="Рівень повідомлення" ItemsSource="{Binding Levels}"
+                    SelectedItem="{Binding SelectedLevel, Mode=TwoWay}" />
+            <Button Grid.Column="1" Text="Оновити" Command="{Binding RefreshCommand}" />
+        </Grid>
+        <Label Grid.Row="2" Text="{Binding Summary}" FontSize="12" />
+        <VerticalStackLayout Grid.Row="3" Spacing="6">
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                   TextColor="{AppThemeBinding Light=#B3261E, Dark=#FFB4AB}" />
+        </VerticalStackLayout>
+        <Grid Grid.Row="4">
+            <CollectionView ItemsSource="{Binding Entries}" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:LogEntry">
+                        <Border Padding="12" Margin="0,0,0,10"
+                                BackgroundColor="{AppThemeBinding Light=#F3F3F3, Dark=#252525}">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Header}" FontSize="12" FontAttributes="Bold"
+                                       LineBreakMode="WordWrap" TextColor="{AppThemeBinding Light=#222222, Dark=#FFFFFF}" />
+                                <Label Text="{Binding Message}" FontSize="12" LineBreakMode="WordWrap"
+                                       TextColor="{AppThemeBinding Light=#222222, Dark=#FFFFFF}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <Label Text="Записів для обраного рівня немає." IsVisible="{Binding ShowEmpty}"
+                   HorizontalOptions="Center" VerticalOptions="Center" />
+        </Grid>
+    </Grid>
+</ContentPage>

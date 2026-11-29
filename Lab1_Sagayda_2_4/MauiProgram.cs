@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Serilog;
 using Lab1_Sagayda_2_4.Services;
 using Lab1_Sagayda_2_4.ViewModels;
 using Lab1_Sagayda_2_4.Views;
@@ -18,9 +19,32 @@ namespace Lab1_Sagayda_2_4
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+            var logDirectory = Path.Combine(FileSystem.Current.AppDataDirectory, "logs");
+            Directory.CreateDirectory(logDirectory);
+            const string outputTemplate =
+                "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}";
+            var loggerConfiguration = new LoggerConfiguration()
+                .Enrich.FromLogContext();
 #if DEBUG
-    		builder.Logging.AddDebug();
+            loggerConfiguration.MinimumLevel.Debug();
+            builder.Logging.SetMinimumLevel(LogLevel.Debug);
+            builder.Logging.AddDebug();
+#else
+            loggerConfiguration.MinimumLevel.Information();
+            builder.Logging.SetMinimumLevel(LogLevel.Information);
 #endif
+            Log.Logger = loggerConfiguration
+                .WriteTo.Console(outputTemplate: outputTemplate)
+                .WriteTo.File(Path.Combine(logDirectory, "app-.log"),
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: 7,
+                    fileSizeLimitBytes: 5 * 1024 * 1024,
+                    rollOnFileSizeLimit: true,
+                    buffered: false,
+                    shared: true,
+                    outputTemplate: outputTemplate)
+                .CreateLogger();
+            builder.Logging.AddSerilog(Log.Logger, dispose: true);
 
             builder.Services.AddSingleton<IAppStateService, AppStateService>();
             builder.Services.AddSingleton<Microsoft.Maui.Storage.ISecureStorage>(Microsoft.Maui.Storage.SecureStorage.Default);
@@ -47,7 +71,10 @@ namespace Lab1_Sagayda_2_4
             builder.Services.AddTransient<StudentDetailPage>();
             builder.Services.AddTransient<AppShell>();
 
-            return builder.Build();
+            var app = builder.Build();
+            app.Services.GetRequiredService<ILogger<App>>().LogInformation(
+                "Application started. Log directory: {LogDirectory}", logDirectory);
+            return app;
         }
     }
 }

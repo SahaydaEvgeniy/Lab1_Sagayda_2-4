@@ -15,6 +15,7 @@ namespace Lab1_Sagayda_2_4
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
+            IPlatformApplication.Current?.Services.GetRequiredService<Services.CrashReportingService>().Initialize(this);
             HandleDeepLink(Intent);
         }
 

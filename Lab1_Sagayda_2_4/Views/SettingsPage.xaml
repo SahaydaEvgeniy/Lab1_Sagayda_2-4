@@ -29,6 +29,9 @@
 
             <VerticalStackLayout IsVisible="{Binding IsDebugBuild}" Spacing="12">
                 <Label FontAttributes="Bold" FontSize="22" Text="Діагностика (Debug)" />
+                <Label Text="{Binding CrashReporting.Status}" />
+                <Button Text="Тестовий краш Firebase (Android)" Command="{Binding TestFirebaseCrashCommand}"
+                        IsVisible="{Binding CrashReporting.IsAndroid}" BackgroundColor="#B3261E" TextColor="White" />
                 <Label Text="Тест Task запише помилку. Тест крашу навмисно закриє застосунок." />
                 <Button Command="{Binding TestTaskExceptionCommand}" Text="Перевірити виняток Task" />
                 <Button Command="{Binding TestFatalExceptionCommand}" Text="Викликати тестовий краш"

@@ -10,14 +10,16 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly ThemeService _themeService;
     private readonly ExceptionDiagnosticsService _diagnostics;
     private readonly ILogger<SettingsViewModel> _logger;
+    public CrashReportingService CrashReporting { get; }
     private bool _isTesting;
 
     public SettingsViewModel(ThemeService themeService, ExceptionDiagnosticsService diagnostics,
-        ILogger<SettingsViewModel> logger)
+        ILogger<SettingsViewModel> logger, CrashReportingService crashReporting)
     {
         _themeService = themeService;
         _diagnostics = diagnostics;
         _logger = logger;
+        CrashReporting = crashReporting;
         GoBackCommand = new Command(async () =>
             await Shell.Current.GoToAsync(".."));
         OpenLogsCommand = new Command(async () =>
@@ -27,12 +29,31 @@ public class SettingsViewModel : INotifyPropertyChanged
         });
         TestTaskExceptionCommand = new Command(async () => await TestExceptionAsync(false), () => !IsTesting);
         TestFatalExceptionCommand = new Command(async () => await TestExceptionAsync(true), () => !IsTesting);
+        TestFirebaseCrashCommand = new Command(async () => await TestFirebaseCrashAsync(),
+            () => !IsTesting && IsDebugBuild && CrashReporting.IsEnabled);
     }
 
     public ICommand GoBackCommand { get; }
     public ICommand OpenLogsCommand { get; }
     public ICommand TestTaskExceptionCommand { get; }
     public ICommand TestFatalExceptionCommand { get; }
+    public ICommand TestFirebaseCrashCommand { get; }
+
+    private async Task TestFirebaseCrashAsync()
+    {
+        var shell = Shell.Current;
+        if (!IsDebugBuild || IsTesting || !CrashReporting.IsEnabled || shell?.Window is null) return;
+        IsTesting = true;
+        try
+        {
+            if (await shell.DisplayAlertAsync("Тест Firebase Crashlytics",
+                "Застосунок навмисно закриється. Після цього відкрийте його знову з інтернетом для надсилання звіту.",
+                "Викликати краш", "Скасувати"))
+                CrashReporting.TestCrash();
+        }
+        catch (Exception ex) { _logger.LogError(ex, "Firebase diagnostic crash could not start"); }
+        finally { IsTesting = false; }
+    }
 
     public bool IsDebugBuild
     {
@@ -55,6 +76,7 @@ public class SettingsViewModel : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTesting)));
             ((Command)TestTaskExceptionCommand).ChangeCanExecute();
             ((Command)TestFatalExceptionCommand).ChangeCanExecute();
+            ((Command)TestFirebaseCrashCommand).ChangeCanExecute();
         }
     }
 

@@ -66,6 +66,7 @@ namespace Lab1_Sagayda_2_4
             });
             builder.Services.AddSingleton<SyncService>();
             builder.Services.AddSingleton<ExceptionDiagnosticsService>();
+            builder.Services.AddSingleton<CrashReportingService>();
             builder.Services.AddSingleton(new LocalLogService(logDirectory));
             builder.Services.AddTransient<LogsViewModel>();
             builder.Services.AddTransient<LogsPage>();

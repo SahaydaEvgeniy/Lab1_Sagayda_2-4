@@ -1,21 +1,93 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using Lab1_Sagayda_2_4.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Lab1_Sagayda_2_4.ViewModels;
 
 public class SettingsViewModel : INotifyPropertyChanged
 {
     private readonly ThemeService _themeService;
+    private readonly ExceptionDiagnosticsService _diagnostics;
+    private readonly ILogger<SettingsViewModel> _logger;
+    private bool _isTesting;
 
-    public SettingsViewModel(ThemeService themeService)
+    public SettingsViewModel(ThemeService themeService, ExceptionDiagnosticsService diagnostics,
+        ILogger<SettingsViewModel> logger)
     {
         _themeService = themeService;
+        _diagnostics = diagnostics;
+        _logger = logger;
         GoBackCommand = new Command(async () =>
             await Shell.Current.GoToAsync(".."));
+        TestTaskExceptionCommand = new Command(async () => await TestExceptionAsync(false), () => !IsTesting);
+        TestFatalExceptionCommand = new Command(async () => await TestExceptionAsync(true), () => !IsTesting);
     }
 
     public ICommand GoBackCommand { get; }
+    public ICommand TestTaskExceptionCommand { get; }
+    public ICommand TestFatalExceptionCommand { get; }
+
+    public bool IsDebugBuild
+    {
+        get
+        {
+#if DEBUG
+            return true;
+#else
+            return false;
+#endif
+        }
+    }
+
+    public bool IsTesting
+    {
+        get => _isTesting;
+        private set
+        {
+            _isTesting = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTesting)));
+            ((Command)TestTaskExceptionCommand).ChangeCanExecute();
+            ((Command)TestFatalExceptionCommand).ChangeCanExecute();
+        }
+    }
+
+    private async Task TestExceptionAsync(bool fatal)
+    {
+        var shell = Shell.Current;
+        if (!IsDebugBuild || IsTesting || shell?.Window is null)
+            return;
+
+        IsTesting = true;
+        try
+        {
+            if (fatal)
+            {
+                var confirmed = await shell.DisplayAlertAsync("Тест аварійного завершення",
+                    "Застосунок навмисно закриється. Збережіть редаговані дані перед тестом. Продовжити?",
+                    "Викликати краш", "Скасувати");
+                if (confirmed)
+                    _diagnostics.TestFatalException();
+            }
+            else
+            {
+                var success = await _diagnostics.TestUnobservedTaskAsync();
+                if (shell.Window is null || Shell.Current != shell)
+                    return;
+                await shell.DisplayAlertAsync("Перевірка Task", success
+                    ? "Виняток записано в журнал як Error. Застосунок продовжує працювати."
+                    : "Подію не підтверджено. Запустіть без відлагоджувача через Ctrl+F5 і повторіть тест.", "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Exception diagnostic could not complete");
+        }
+        finally
+        {
+            IsTesting = false;
+        }
+    }
 
     public bool IsDarkTheme
     {

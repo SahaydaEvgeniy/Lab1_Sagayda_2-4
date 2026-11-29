@@ -65,6 +65,7 @@ namespace Lab1_Sagayda_2_4
                 Timeout = TimeSpan.FromSeconds(10)
             });
             builder.Services.AddSingleton<SyncService>();
+            builder.Services.AddSingleton<ExceptionDiagnosticsService>();
             builder.Services.AddTransient<SettingsViewModel>();
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<StudentViewModel>();

@@ -26,6 +26,15 @@
             <Label Text="{Binding ThemeDescription}" />
             <Label Text="Вибір зберігається автоматично та застосовується до всіх сторінок." />
 
+            <VerticalStackLayout IsVisible="{Binding IsDebugBuild}" Spacing="12">
+                <Label FontAttributes="Bold" FontSize="22" Text="Діагностика (Debug)" />
+                <Label Text="Тест Task запише помилку. Тест крашу навмисно закриє застосунок." />
+                <Button Command="{Binding TestTaskExceptionCommand}" Text="Перевірити виняток Task" />
+                <Button Command="{Binding TestFatalExceptionCommand}" Text="Викликати тестовий краш"
+                        BackgroundColor="#B3261E" TextColor="White" />
+                <ActivityIndicator IsRunning="{Binding IsTesting}" IsVisible="{Binding IsTesting}" />
+            </VerticalStackLayout>
+
             <Button Command="{Binding GoBackCommand}" Text="Назад" />
         </VerticalStackLayout>
     </ScrollView>

@@ -45,6 +45,7 @@ namespace Lab1_Sagayda_2_4
                     outputTemplate: outputTemplate)
                 .CreateLogger();
             builder.Logging.AddSerilog(Log.Logger, dispose: true);
+            GlobalExceptionHandlers.Register();
 
             builder.Services.AddSingleton<IAppStateService, AppStateService>();
             builder.Services.AddSingleton<Microsoft.Maui.Storage.ISecureStorage>(Microsoft.Maui.Storage.SecureStorage.Default);

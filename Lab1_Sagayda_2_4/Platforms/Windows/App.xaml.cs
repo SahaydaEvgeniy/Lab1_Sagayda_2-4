@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -16,6 +16,11 @@ namespace Lab1_Sagayda_2_4.WinUI
         /// </summary>
         public App()
         {
+            UnhandledException += (_, args) =>
+            {
+                global::Lab1_Sagayda_2_4.Services.GlobalExceptionHandlers.ReportUnhandledException(args.Exception, "WinUI");
+                // Do not mark a fatal UI exception as handled.
+            };
             this.InitializeComponent();
         }
 

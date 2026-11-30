@@ -7,6 +7,6 @@ public partial class InspectionsPage : ContentPage
     {
         InitializeComponent(); BindingContext = _viewModel = viewModel;
     }
-    protected override async void OnAppearing() { base.OnAppearing(); await _viewModel.LoadAsync(); }
-    protected override void OnDisappearing() { _viewModel.CancelLocation(); base.OnDisappearing(); }
+    protected override async void OnAppearing() { base.OnAppearing(); _viewModel.ActivateSensors(); await _viewModel.LoadAsync(); }
+    protected override void OnDisappearing() { _viewModel.DeactivateSensors(); _viewModel.CancelLocation(); base.OnDisappearing(); }
 }

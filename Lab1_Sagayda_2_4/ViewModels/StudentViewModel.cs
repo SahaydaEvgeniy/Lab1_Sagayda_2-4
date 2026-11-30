@@ -42,6 +42,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    public NetworkStatusService Network { get; }
     public SyncService Sync { get; }
     public ICommand SyncCommand { get; }
 
@@ -58,7 +59,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     public ICommand DeleteStudentCommand { get; }
 
-    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService, ILogger<StudentViewModel> logger, AuthorizationService authorization)
+    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService, ILogger<StudentViewModel> logger, AuthorizationService authorization, NetworkStatusService network)
     {
         _appStateService = appStateService;
         _repository = repository;
@@ -71,6 +72,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
                 await Shell.Current.DisplayAlertAsync("Доступ дозволено", "Ви маєте права адміністратора.", "OK");
         });
         Sync = syncService;
+        Network = network;
         Students = appStateService.Students;
         LoadCommand = new Command(async () => await RunOperationAsync(LoadStudentsAsync,
             "Не вдалося завантажити студентів. Натисніть «Оновити список», щоб повторити."), () => !IsBusy);

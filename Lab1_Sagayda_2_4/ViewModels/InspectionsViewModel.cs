@@ -15,6 +15,12 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
     private readonly IDeviceLocationService _location;
     private readonly AuthorizationService _authorization;
     private readonly ILogger<InspectionsViewModel> _logger;
+    private readonly IShakeDetectionService _shake;
+    private bool _pageActive;
+    private bool _openingIncident;
+    public NetworkStatusService Network { get; }
+    public string ShakeStatus { get; private set; } = string.Empty;
+    public ICommand OpenIncidentCommand { get; }
     private CancellationTokenSource? _locationRequest;
     private Guid _draftId = Guid.NewGuid();
     private string _wagonNumber = string.Empty;
@@ -41,9 +47,11 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
     public ICommand OpenDetailsCommand { get; }
 
     public InspectionsViewModel(IInspectionRepository repository, IInspectionPhotoService photos,
-        IDeviceLocationService location, AuthorizationService authorization, ILogger<InspectionsViewModel> logger)
+        IDeviceLocationService location, AuthorizationService authorization, ILogger<InspectionsViewModel> logger, IShakeDetectionService shake, NetworkStatusService network)
     {
         _repository = repository; _photos = photos; _location = location; _authorization = authorization; _logger = logger;
+        _shake = shake; Network = network;
+        OpenIncidentCommand = new Command(async () => await OpenIncidentAsync(false), () => !IsBusy && CanCreate);
         TakePhotoCommand = new Command(async () => await RunAsync(() => GetPhotoAsync(true)), () => !IsBusy && CanCreate);
         PickPhotoCommand = new Command(async () => await RunAsync(() => GetPhotoAsync(false)), () => !IsBusy && CanCreate);
         GetLocationCommand = new Command(async () => await RunAsync(GetLocationAsync), () => !IsBusy && CanCreate);
@@ -54,6 +62,48 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
         {
             if (item is not null) await Shell.Current.GoToAsync("inspectiondetail", new ShellNavigationQueryParameters { ["InspectionId"] = item.Id });
         }), item => item is not null && !IsBusy);
+    }
+    public void ActivateSensors()
+    {
+        if (_pageActive) return;
+        _pageActive = true;
+        if (CanCreate)
+        {
+            _shake.ShakeDetected += OnShake;
+            _shake.Start();
+            ShakeStatus = _shake.StatusMessage;
+        }
+        else ShakeStatus = "Створювати інциденти може лише адміністратор.";
+        Notify(nameof(ShakeStatus));
+    }
+    public void DeactivateSensors()
+    {
+        _pageActive = false;
+        _shake.ShakeDetected -= OnShake;
+        _shake.Stop();
+        ShakeStatus = _shake.StatusMessage;
+        Notify(nameof(ShakeStatus));
+    }
+    private void OnShake(object? sender, EventArgs args) => MainThread.BeginInvokeOnMainThread(async () =>
+    {
+        if (_pageActive && !IsBusy && CanCreate) await OpenIncidentAsync(true);
+    });
+    private async Task OpenIncidentAsync(bool fromShake)
+    {
+        if (!_pageActive || IsBusy || _openingIncident) return;
+        _openingIncident = true;
+        try
+        {
+            if (!await _authorization.RequireAdministratorAsync() || !_pageActive) return;
+            await Shell.Current.GoToAsync("incidentnew", new ShellNavigationQueryParameters
+            { ["OpenedByShake"] = fromShake, ["WagonNumber"] = WagonNumber });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not open incident form");
+            SetStatus("Не вдалося відкрити повідомлення про інцидент. Спробуйте ще раз.");
+        }
+        finally { _openingIncident = false; }
     }
     public void CancelLocation() => _locationRequest?.Cancel();
     public Task LoadAsync() => RunAsync(ReloadAsync);
@@ -147,7 +197,7 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
     private void Refresh()
     {
         Notify(nameof(IsBusy)); Notify(nameof(IsIdle));
-        foreach (var command in new[] { TakePhotoCommand, PickPhotoCommand, GetLocationCommand, SaveCommand, ReloadCommand, OpenDetailsCommand, OpenMapCommand })
+        foreach (var command in new[] { TakePhotoCommand, PickPhotoCommand, GetLocationCommand, SaveCommand, ReloadCommand, OpenDetailsCommand, OpenMapCommand, OpenIncidentCommand })
             ((Command)command).ChangeCanExecute();
     }
     private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

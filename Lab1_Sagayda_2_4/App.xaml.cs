@@ -11,6 +11,7 @@ public partial class App : Application
     private readonly ISessionService _session;
     private readonly DeepLinkService _links;
     private readonly SyncService _sync;
+    private readonly NetworkStatusService _network;
     private readonly ILogger<App> _logger;
     private Window? _window;
     private AppShell? _shell;
@@ -18,13 +19,14 @@ public partial class App : Application
     private readonly IDispatcherTimer _expiryTimer;
 
     public App(IServiceProvider services, ISessionService session, ThemeService themeService,
-        DeepLinkService links, SyncService sync, ILogger<App> logger)
+        DeepLinkService links, SyncService sync, ILogger<App> logger, NetworkStatusService network)
     {
         InitializeComponent();
         _services = services;
         _session = session;
         _links = links;
         _sync = sync;
+        _network = network;
         _logger = logger;
         UserAppTheme = themeService.SelectedTheme;
         _session.Changed += OnSessionChanged;
@@ -48,11 +50,13 @@ public partial class App : Application
         _window.Created += (_, _) =>
         {
             _expiryTimer.Start();
+            _network.Start();
             _ = InitializeDatabaseAsync();
         };
         _window.Stopped += (_, _) =>
         {
             if (_shell?.CurrentPage?.BindingContext is StudentDetailViewModel details) details.SaveDraft();
+            if (_shell?.CurrentPage?.BindingContext is InspectionsViewModel inspections) { inspections.DeactivateSensors(); inspections.CancelLocation(); }
         };
         _window.Resumed += (_, _) =>
         {
@@ -62,12 +66,16 @@ public partial class App : Application
                 return;
             }
             if (_shell?.CurrentPage?.BindingContext is StudentDetailViewModel details) details.RestoreDraft();
+            if (_shell?.CurrentPage?.BindingContext is InspectionsViewModel inspections) inspections.ActivateSensors();
             _ = _sync.SynchronizeAsync();
         };
         _window.Destroying += (_, _) =>
         {
             _closing = true;
+            if (_shell?.CurrentPage?.BindingContext is InspectionsViewModel inspections) inspections.DeactivateSensors();
+            _services.GetRequiredService<IShakeDetectionService>().Stop();
             _sync.Stop();
+            _network.Stop();
             _expiryTimer.Stop();
             _session.Changed -= OnSessionChanged;
             _links.ResetShell();

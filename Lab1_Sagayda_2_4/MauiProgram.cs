@@ -92,6 +92,16 @@ namespace Lab1_Sagayda_2_4
             builder.Services.AddSingleton<LeafletMapDocument>();
             builder.Services.AddTransient<InspectionMapViewModel>();
             builder.Services.AddTransient<InspectionMapPage>();
+            builder.Services.AddSingleton<Microsoft.Maui.Devices.Sensors.IAccelerometer>(Microsoft.Maui.Devices.Sensors.Accelerometer.Default);
+            builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+            builder.Services.AddSingleton<IShakeDetectionService, ShakeDetectionService>();
+            builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
+            builder.Services.AddSingleton<NetworkStatusService>();
+            builder.Services.AddSingleton<Repositories.IIncidentRepository>(services =>
+                new Repositories.IncidentRepository(Path.Combine(FileSystem.Current.AppDataDirectory, "inspections.db3"),
+                    services.GetRequiredService<ILogger<Repositories.IncidentRepository>>()));
+            builder.Services.AddTransient<IncidentViewModel>();
+            builder.Services.AddTransient<IncidentPage>();
             builder.Services.AddTransient<InspectionsViewModel>();
             builder.Services.AddTransient<InspectionsPage>();
             builder.Services.AddTransient<InspectionDetailViewModel>();

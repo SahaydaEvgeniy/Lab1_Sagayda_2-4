@@ -15,13 +15,15 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
     private readonly IConnectivity _connectivity;
     private readonly ISessionService _session;
     private readonly IAuthService _auth;
+    private readonly IUiDispatcher _dispatcher;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
     private CancellationTokenSource _lifetime = new();
     private bool _started;
     private int _countRevision;
 
-    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity, ILogger<SyncService> logger, ISessionService session, IAuthService auth)
+    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity, ILogger<SyncService> logger, ISessionService session, IAuthService auth, IUiDispatcher dispatcher)
     {
+        _dispatcher = dispatcher;
         _session = session;
         _auth = auth;
         _repository = repository;
@@ -58,8 +60,11 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
 
     private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs args)
     {
-        if (args.NetworkAccess is NetworkAccess.Internet or NetworkAccess.Local)
+        if (_started && (args.NetworkAccess is NetworkAccess.Internet or NetworkAccess.Local))
+        {
+            _logger.LogInformation("Connectivity available; automatic synchronization requested");
             _ = SynchronizeAsync();
+        }
     }
 
     public async Task RefreshPendingCountAsync()
@@ -72,7 +77,7 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
             count = null;
             _logger.LogError(ex, "Failed to read pending synchronization count");
         }
-        MainThread.BeginInvokeOnMainThread(() =>
+        _dispatcher.Post(() =>
         {
             if (revision != Volatile.Read(ref _countRevision))
                 return;
@@ -90,6 +95,13 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
             await RefreshPendingCountAsync();
             return;
         }
+        if (_connectivity.NetworkAccess is not (NetworkAccess.Internet or NetworkAccess.Local))
+        {
+            _logger.LogInformation("Synchronization deferred: device offline; pending operations retained");
+            SetState(IsSynchronizing, "Офлайн або обмежена мережа. Зміни залишилися в черзі до відновлення з’єднання.");
+            await RefreshPendingCountAsync();
+            return;
+        }
         var token = _lifetime.Token;
         try { await _syncLock.WaitAsync(token); }
         catch (OperationCanceledException) { return; }
@@ -104,6 +116,11 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                if (_connectivity.NetworkAccess is not (NetworkAccess.Internet or NetworkAccess.Local))
+                {
+                    SetState(true, "З’єднання втрачено. Непідтверджені зміни залишилися в черзі.");
+                    return;
+                }
                 var changes = await _repository.GetPendingChangesAsync();
                 if (changes.Count == 0)
                     break;
@@ -111,6 +128,11 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
                 foreach (var change in changes)
                 {
                     token.ThrowIfCancellationRequested();
+                    if (_connectivity.NetworkAccess is not (NetworkAccess.Internet or NetworkAccess.Local))
+                    {
+                        SetState(true, "З’єднання втрачено. Непідтверджені зміни залишилися в черзі.");
+                        return;
+                    }
                     using var payload = JsonDocument.Parse(change.PayloadJson);
                     if (!encryptedFieldSupported
                         && payload.RootElement.TryGetProperty("StudentCardNumberEncrypted", out var encryptedCard)
@@ -206,7 +228,7 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
 
     private void SetState(bool synchronizing, string? message)
     {
-        MainThread.BeginInvokeOnMainThread(() =>
+        _dispatcher.Post(() =>
         {
             IsSynchronizing = synchronizing;
             if (message is not null) StatusMessage = message;

@@ -111,6 +111,7 @@
 
             </VerticalStackLayout>
 
+            <Label Text="{Binding Network.ConnectionText}" FontAttributes="Bold" />
             <Button Text="Огляди вагонів" Command="{Binding OpenInspectionsCommand}" />
             <Button Text="Перевірити права адміністратора" Command="{Binding CheckAdminAccessCommand}" />
 

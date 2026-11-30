@@ -1,2 +1,5 @@
 # Firebase client configuration is supplied separately for each developer.
 Platforms/Android/google-services.json
+
+# Legacy local map configuration (never commit API keys)
+Maps.local.props

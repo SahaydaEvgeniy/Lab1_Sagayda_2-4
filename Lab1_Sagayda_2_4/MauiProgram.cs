@@ -87,6 +87,11 @@ namespace Lab1_Sagayda_2_4
             builder.Services.AddSingleton<Repositories.IInspectionRepository>(services =>
                 new Repositories.InspectionRepository(Path.Combine(FileSystem.Current.AppDataDirectory, "inspections.db3"),
                     services.GetRequiredService<ILogger<Repositories.InspectionRepository>>()));
+            builder.Services.AddSingleton<Microsoft.Maui.ApplicationModel.IMap>(Microsoft.Maui.ApplicationModel.Map.Default);
+            builder.Services.AddSingleton<IInspectionMapsService, InspectionMapsService>();
+            builder.Services.AddSingleton<LeafletMapDocument>();
+            builder.Services.AddTransient<InspectionMapViewModel>();
+            builder.Services.AddTransient<InspectionMapPage>();
             builder.Services.AddTransient<InspectionsViewModel>();
             builder.Services.AddTransient<InspectionsPage>();
             builder.Services.AddTransient<InspectionDetailViewModel>();

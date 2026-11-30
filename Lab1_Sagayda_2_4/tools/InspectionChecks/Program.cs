@@ -46,7 +46,31 @@ Check(true,"Disabled GPS preserved as specific actionable failure");
 proxy.Read=()=>Task.FromResult<Location?>(fresh);
 try{await location.GetCurrentAsync(new CancellationToken(true));throw new Exception("Cancellation ignored");}catch(OperationCanceledException){}
 Check(true,"Canceled request cannot return coordinates");
-Console.WriteLine($"All {count} inspection checks passed.");
+WagonInspection Point(double lat,double lon) => new() { Latitude=lat,Longitude=lon };
+Check(InspectionMapViewportCalculator.Calculate(Array.Empty<WagonInspection>()) is null,"Empty map has no viewport");
+Check(InspectionMapViewportCalculator.Calculate(new[]{Point(91,0),new WagonInspection()}) is null,"Invalid and missing coordinates excluded from map");
+var zero = InspectionMapViewportCalculator.Calculate(new[]{Point(0,0)})!;
+Check(zero.Latitude==0 && zero.Longitude==0 && zero.RadiusMeters==500,"Zero coordinates are valid and single marker has usable zoom");
+var dateline = InspectionMapViewportCalculator.Calculate(new[]{Point(0,179.9),Point(0,-179.9)})!;
+Check(Math.Abs(Math.Abs(dateline.Longitude)-180)<0.01 && dateline.RadiusMeters<30000,"Markers across date line share local viewport rather than world zoom");
+var normal = InspectionMapViewportCalculator.Calculate(new[]{Point(50,30),Point(50.1,30.1)})!;
+Check(Math.Abs(normal.Latitude-50.05)<0.001 && Math.Abs(normal.Longitude-30.05)<0.001 && normal.RadiusMeters>500,"Multiple markers determine map center and radius");
+var polar = InspectionMapViewportCalculator.Calculate(new[]{Point(90,0),Point(-90,180)})!;
+Check(double.IsFinite(polar.RadiusMeters) && polar.RadiusMeters<=20000000 && Math.Abs(polar.Latitude)<=85,"Polar/global coordinates produce bounded viewport");
+var renderer = new LeafletMapDocument();
+var attack = new WagonInspection {WagonNumber="123",DefectDescription="</script><script>window.pwned=true</script>",Latitude=50,Longitude=30};
+var html = renderer.Render(new[]{new InspectionPinItem(attack)},InspectionMapViewportCalculator.Calculate(new[]{attack}));
+Check(!html.Contains(attack.DefectDescription) && html.Contains("\\u003C/script\\u003E"),"Inspection text cannot break out of embedded JSON script");
+Check(html.Contains("https://tile.openstreetmap.org/{z}/{x}/{y}.png") && html.Contains("OpenStreetMap</a> contributors"),"OSM HTTPS tiles retain visible copyright attribution");
+Check(!html.Contains("__MAP_DATA__") && !html.Contains("__LEAFLET_JS__") && !html.Contains("__LEAFLET_CSS__"),"Leaflet assets and payload bundled without CDN dependency");
+var emptyHtml = renderer.Render(Array.Empty<InspectionPinItem>(),null);
+Check(emptyHtml.Contains("\"Points\":[]"),"Empty collection produces valid map payload");
+var preview = new[]{Point(37.421998,-122.084),Point(37.424,-122.080)};
+preview[0].WagonNumber="123";preview[0].DefectDescription="Пошкоджене покриття";
+preview[1].WagonNumber="456";preview[1].DefectDescription="Тестовий акт";
+await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory,"leaflet-preview.html"),renderer.Render(preview.Select(x=>new InspectionPinItem(x)),InspectionMapViewportCalculator.Calculate(preview)));
+Console.WriteLine($"All {count} inspection/map checks passed.");
+
 
 sealed class Permission : IPermissionService
 {

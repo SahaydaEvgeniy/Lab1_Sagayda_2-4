@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Lab1_Sagayda_2_4.ViewModels" xmlns:models="clr-namespace:Lab1_Sagayda_2_4.Models"
+             x:Class="Lab1_Sagayda_2_4.Views.InspectionMapPage" x:DataType="vm:InspectionMapViewModel" Title="Карта оглядів">
+    <Grid Padding="12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition x:Name="MapRow" Height="*" />
+            <RowDefinition x:Name="ListRow" Height="220" />
+        </Grid.RowDefinitions>
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="{Binding Summary}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Оновити" Command="{Binding ReloadCommand}" />
+        </Grid>
+        <VerticalStackLayout Grid.Row="1" Spacing="4">
+            <Label Text="{Binding StatusMessage}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </VerticalStackLayout>
+        <WebView x:Name="MapWebView" Grid.Row="2" IsVisible="{Binding ShowMap}" MinimumHeightRequest="200"
+                 Navigating="OnMapNavigating" Navigated="OnMapNavigated" />
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Pins}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:InspectionPinItem">
+                    <Border Padding="10" Margin="0,4" Stroke="Gray" StrokeShape="RoundRectangle 8">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Label}" FontAttributes="Bold" />
+                            <Label Text="{Binding Address}" MaxLines="2" LineBreakMode="TailTruncation" />
+                            <Label Text="{Binding CoordinatesText}" />
+                            <Button Text="Відкрити у зовнішніх картах" CommandParameter="{Binding .}"
+                                Command="{Binding OpenExternalCommand, Source={RelativeSource AncestorType={x:Type vm:InspectionMapViewModel}}, x:DataType=vm:InspectionMapViewModel}" />
+                            <Button Text="Деталі акта" CommandParameter="{Binding .}"
+                                Command="{Binding OpenDetailsCommand, Source={RelativeSource AncestorType={x:Type vm:InspectionMapViewModel}}, x:DataType=vm:InspectionMapViewModel}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

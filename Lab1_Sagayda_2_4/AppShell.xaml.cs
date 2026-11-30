@@ -9,6 +9,7 @@ namespace Lab1_Sagayda_2_4
             Routing.RegisterRoute("studentdetail", typeof(Views.StudentDetailPage));
             Routing.RegisterRoute("settings", typeof(Views.SettingsPage));
             Routing.RegisterRoute("logs", typeof(Views.LogsPage));
+            Routing.RegisterRoute("inspectionmap", typeof(Views.InspectionMapPage));
             Routing.RegisterRoute("inspections", typeof(Views.InspectionsPage));
             Routing.RegisterRoute("inspectiondetail", typeof(Views.InspectionDetailPage));
             mainPage.Loaded += (_, _) => deepLinkService.SetShellReady(this);

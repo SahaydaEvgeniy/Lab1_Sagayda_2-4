@@ -4,6 +4,7 @@
              x:Class="Lab1_Sagayda_2_4.Views.InspectionsPage" x:DataType="vm:InspectionsViewModel" Title="Огляди вагонів">
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="14">
+            <Button Text="Карта оглядів" Command="{Binding OpenMapCommand}" />
             <Label Text="Акти огляду вагонів" FontSize="26" FontAttributes="Bold" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}" />

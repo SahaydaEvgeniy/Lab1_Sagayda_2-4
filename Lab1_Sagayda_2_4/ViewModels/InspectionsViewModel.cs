@@ -37,6 +37,7 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
     public ICommand GetLocationCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand ReloadCommand { get; }
+    public ICommand OpenMapCommand { get; }
     public ICommand OpenDetailsCommand { get; }
 
     public InspectionsViewModel(IInspectionRepository repository, IInspectionPhotoService photos,
@@ -47,6 +48,7 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
         PickPhotoCommand = new Command(async () => await RunAsync(() => GetPhotoAsync(false)), () => !IsBusy && CanCreate);
         GetLocationCommand = new Command(async () => await RunAsync(GetLocationAsync), () => !IsBusy && CanCreate);
         SaveCommand = new Command(async () => await RunAsync(SaveAsync), CanSave);
+        OpenMapCommand = new Command(async () => await RunAsync(() => Shell.Current.GoToAsync("inspectionmap")), () => !IsBusy);
         ReloadCommand = new Command(async () => await LoadAsync(), () => !IsBusy);
         OpenDetailsCommand = new Command<WagonInspection>(async item => await RunAsync(async () =>
         {
@@ -145,7 +147,7 @@ public sealed class InspectionsViewModel : INotifyPropertyChanged
     private void Refresh()
     {
         Notify(nameof(IsBusy)); Notify(nameof(IsIdle));
-        foreach (var command in new[] { TakePhotoCommand, PickPhotoCommand, GetLocationCommand, SaveCommand, ReloadCommand, OpenDetailsCommand })
+        foreach (var command in new[] { TakePhotoCommand, PickPhotoCommand, GetLocationCommand, SaveCommand, ReloadCommand, OpenDetailsCommand, OpenMapCommand })
             ((Command)command).ChangeCanExecute();
     }
     private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));

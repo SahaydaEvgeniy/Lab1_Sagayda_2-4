@@ -60,6 +60,12 @@ namespace Lab1_Sagayda_2_4
             });
             builder.Services.AddSingleton<IAuthService, AuthService>();
             builder.Services.AddSingleton<AuthorizationService>();
+#if ANDROID
+            builder.Services.AddSingleton<IFingerprintService, Platforms.Android.AndroidFingerprintService>();
+#else
+            builder.Services.AddSingleton<IFingerprintService, UnsupportedFingerprintService>();
+#endif
+            builder.Services.AddSingleton<FingerprintLoginService>();
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddSingleton<Microsoft.Maui.Storage.ISecureStorage>(Microsoft.Maui.Storage.SecureStorage.Default);

@@ -27,6 +27,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _diagnostics = diagnostics;
         _logger = logger;
         _auth = auth;
+        LockCommand = new Command(() => session.End());
         _authorization = authorization;
         SessionDescription = $"Користувач: {session.Username}. Роль: {(session.CurrentRole == Models.UserRole.Administrator ? "Адміністратор" : "Студент")}";
         LogoutCommand = new Command(async () => await LogoutAsync(), () => !_isLoggingOut);
@@ -47,6 +48,7 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     public ICommand GoBackCommand { get; }
     public ICommand LogoutCommand { get; }
+    public ICommand LockCommand { get; }
 
     private async Task LogoutAsync()
     {

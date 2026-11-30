@@ -16,6 +16,8 @@
             <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
                    TextColor="{AppThemeBinding Light=#B3261E, Dark=#FFB4AB}" />
             <Button Text="Увійти" Command="{Binding LoginCommand}" />
+            <Button Text="Увійти за відбитком пальця" Command="{Binding FingerprintLoginCommand}" />
+            <Label Text="Спочатку увійдіть паролем. Для повторного входу збережіть сесію кнопкою «Заблокувати». Повний вихід видаляє її." FontSize="12" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="Навчальні облікові записи" FontAttributes="Bold" />
             <Label Text="Адміністратор: admin / Admin123!" />

@@ -14,7 +14,8 @@ public interface IAuthService
 public sealed class AuthService(IAuthenticationApi api, ISecureStorage storage, ISessionService session,
     ILogger<AuthService> logger) : IAuthService
 {
-    private const string TokenKey = "student_auth_token_v1";
+    internal const string ExpiryKey = "student_auth_expiry_v1";
+    internal const string TokenKey = "student_auth_token_v1";
     private readonly SemaphoreSlim _gate = new(1, 1);
     public Task<string?> GetTokenAsync() => storage.GetAsync(TokenKey);
 
@@ -35,6 +36,7 @@ public sealed class AuthService(IAuthenticationApi api, ISecureStorage storage, 
                 throw new InvalidDataException("Authentication response has invalid session fields.");
             logger.LogDebug("Authentication response validated");
             await storage.SetAsync(TokenKey, result.AccessToken);
+            await storage.SetAsync(ExpiryKey, result.ExpiresAtUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
             logger.LogDebug("Authentication token persisted to SecureStorage");
             session.Start(result.Profile.Username, role, result.ExpiresAtUtc);
             logger.LogInformation("Authentication succeeded; role: {Role}", role);
@@ -51,6 +53,7 @@ public sealed class AuthService(IAuthenticationApi api, ISecureStorage storage, 
             var token = await storage.GetAsync(TokenKey);
             // Never clear all SecureStorage: it also holds the student-card AES key.
             storage.Remove(TokenKey);
+            storage.Remove(ExpiryKey);
             if (await storage.GetAsync(TokenKey) is not null)
                 throw new IOException("The saved session token could not be removed.");
             session.End();

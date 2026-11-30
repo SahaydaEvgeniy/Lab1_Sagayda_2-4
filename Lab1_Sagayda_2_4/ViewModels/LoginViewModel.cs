@@ -8,6 +8,10 @@ namespace Lab1_Sagayda_2_4.ViewModels;
 public sealed class LoginViewModel : INotifyPropertyChanged
 {
     private readonly IAuthService _auth;
+    private readonly FingerprintLoginService _fingerprint;
+    private CancellationTokenSource? _fingerprintRequest;
+    public ICommand FingerprintLoginCommand { get; }
+    public void CancelFingerprint() => _fingerprintRequest?.Cancel();
     private readonly ILogger<LoginViewModel> _logger;
     private string _username = string.Empty;
     private string _password = string.Empty;
@@ -17,9 +21,11 @@ public sealed class LoginViewModel : INotifyPropertyChanged
     public string ErrorMessage { get; private set; } = string.Empty;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public ICommand LoginCommand { get; }
-    public LoginViewModel(IAuthService auth, ILogger<LoginViewModel> logger)
+    public LoginViewModel(IAuthService auth, ILogger<LoginViewModel> logger, FingerprintLoginService fingerprint)
     {
         _auth = auth;
+        _fingerprint = fingerprint;
+        FingerprintLoginCommand = new Command(async () => await FingerprintLoginAsync(), () => !IsBusy);
         _logger = logger;
         LoginCommand = new Command(async () => await LoginAsync(),
             () => !IsBusy && !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrEmpty(Password));
@@ -56,10 +62,34 @@ public sealed class LoginViewModel : INotifyPropertyChanged
             Refresh();
         }
     }
+    private async Task FingerprintLoginAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        ErrorMessage = string.Empty;
+        using var request = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        _fingerprintRequest = request;
+        Refresh();
+        try
+        {
+            if (!await _fingerprint.LoginAsync(request.Token))
+                ErrorMessage = "Вхід за відбитком скасовано. Можна увійти паролем.";
+        }
+        catch (OperationCanceledException) { ErrorMessage = "Перевірку відбитка скасовано або час очікування минув."; }
+        catch (HttpRequestException) { ErrorMessage = "Сервер недоступний. Для перевірки збереженої сесії потрібне з’єднання."; }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Fingerprint login failed: {ErrorType}", ex.GetType().Name);
+            ErrorMessage = ex is InvalidOperationException or NotSupportedException
+                ? ex.Message : "Не вдалося відкрити сесію. Увійдіть паролем.";
+        }
+        finally { _fingerprintRequest = null; Password = string.Empty; IsBusy = false; Refresh(); }
+    }
     private void Refresh()
     {
         Notify(nameof(IsBusy)); Notify(nameof(ErrorMessage)); Notify(nameof(HasError));
         ((Command)LoginCommand).ChangeCanExecute();
+        ((Command)FingerprintLoginCommand).ChangeCanExecute();
     }
     private void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     public event PropertyChangedEventHandler? PropertyChanged;

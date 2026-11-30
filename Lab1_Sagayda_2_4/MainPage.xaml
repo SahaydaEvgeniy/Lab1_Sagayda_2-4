@@ -22,26 +22,28 @@
                 Text="Налаштування"
                 Command="{Binding OpenSettingsCommand}">
                 <VisualStateManager.VisualStateGroups>
-                    <VisualStateGroup x:Name="CommonStates">
-                        <VisualState x:Name="Normal">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#512BD4, Dark=#AC99EA}" />
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
-                            </VisualState.Setters>
-                        </VisualState>
-                        <VisualState x:Name="PointerOver">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#3E209F, Dark=#C8BAF2}" />
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
-                            </VisualState.Setters>
-                        </VisualState>
-                        <VisualState x:Name="Pressed">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#321A80, Dark=#9580D5}" />
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
-                            </VisualState.Setters>
-                        </VisualState>
-                    </VisualStateGroup>
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#512BD4, Dark=#AC99EA}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="PointerOver">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#3E209F, Dark=#C8BAF2}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Pressed">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#321A80, Dark=#9580D5}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#242424}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
                 </VisualStateManager.VisualStateGroups>
             </Button>
         </Grid>

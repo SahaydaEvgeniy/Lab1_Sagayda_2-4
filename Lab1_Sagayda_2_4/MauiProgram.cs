@@ -48,6 +48,19 @@ namespace Lab1_Sagayda_2_4
             GlobalExceptionHandlers.Register();
 
             builder.Services.AddSingleton<IAppStateService, AppStateService>();
+            builder.Services.AddSingleton<ISessionService, SessionService>();
+            builder.Services.AddSingleton<IAuthenticationApi>(services =>
+            {
+                using var resource = typeof(App).Assembly.GetManifestResourceStream("StudentCabinet.AuthRoot.cer")
+                    ?? throw new InvalidOperationException("Run the API --setup-security command before building the app.");
+                using var bytes = new MemoryStream();
+                resource.CopyTo(bytes);
+                return new AuthenticationApi(new Uri(DeviceInfo.Platform == DevicePlatform.Android
+                    ? "https://10.0.2.2:5443/" : "https://127.0.0.1:5443/"), bytes.ToArray());
+            });
+            builder.Services.AddSingleton<IAuthService, AuthService>();
+            builder.Services.AddTransient<LoginViewModel>();
+            builder.Services.AddTransient<LoginPage>();
             builder.Services.AddSingleton<Microsoft.Maui.Storage.ISecureStorage>(Microsoft.Maui.Storage.SecureStorage.Default);
             builder.Services.AddSingleton<IStudentCardProtection, StudentCardProtection>();
             builder.Services.AddSingleton<Repositories.IStudentRepository>(services =>

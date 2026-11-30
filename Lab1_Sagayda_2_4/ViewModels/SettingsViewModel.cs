@@ -12,13 +12,20 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly ILogger<SettingsViewModel> _logger;
     public CrashReportingService CrashReporting { get; }
     private bool _isTesting;
+    private readonly IAuthService _auth;
+    private bool _isLoggingOut;
+    public string SessionDescription { get; }
 
     public SettingsViewModel(ThemeService themeService, ExceptionDiagnosticsService diagnostics,
-        ILogger<SettingsViewModel> logger, CrashReportingService crashReporting)
+        ILogger<SettingsViewModel> logger, CrashReportingService crashReporting,
+        IAuthService auth, ISessionService session)
     {
         _themeService = themeService;
         _diagnostics = diagnostics;
         _logger = logger;
+        _auth = auth;
+        SessionDescription = $"Користувач: {session.Username}. Роль: {(session.CurrentRole == Models.UserRole.Administrator ? "Адміністратор" : "Студент")}";
+        LogoutCommand = new Command(async () => await LogoutAsync(), () => !_isLoggingOut);
         CrashReporting = crashReporting;
         GoBackCommand = new Command(async () =>
             await Shell.Current.GoToAsync(".."));
@@ -34,6 +41,22 @@ public class SettingsViewModel : INotifyPropertyChanged
     }
 
     public ICommand GoBackCommand { get; }
+    public ICommand LogoutCommand { get; }
+
+    private async Task LogoutAsync()
+    {
+        if (_isLoggingOut) return;
+        _isLoggingOut = true;
+        ((Command)LogoutCommand).ChangeCanExecute();
+        try { await _auth.LogoutAsync(); }
+        catch (Exception ex)
+        {
+            _logger.LogError("Logout failed: {ErrorType}", ex.GetType().Name);
+            if (Shell.Current is { } shell)
+                await shell.DisplayAlertAsync("Помилка виходу", "Не вдалося видалити збережену сесію. Повторіть спробу.", "OK");
+        }
+        finally { _isLoggingOut = false; ((Command)LogoutCommand).ChangeCanExecute(); }
+    }
     public ICommand OpenLogsCommand { get; }
     public ICommand TestTaskExceptionCommand { get; }
     public ICommand TestFatalExceptionCommand { get; }

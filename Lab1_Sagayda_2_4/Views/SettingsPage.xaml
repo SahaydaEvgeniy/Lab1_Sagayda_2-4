@@ -10,6 +10,8 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="30" Spacing="18">
+            <Label Text="{Binding SessionDescription}" FontAttributes="Bold" />
+            <Button Text="Вийти з облікового запису" Command="{Binding LogoutCommand}" />
             <Label
                 FontAttributes="Bold"
                 FontSize="26"

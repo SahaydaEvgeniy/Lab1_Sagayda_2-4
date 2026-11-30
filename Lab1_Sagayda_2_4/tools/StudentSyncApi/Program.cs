@@ -1,12 +1,60 @@
 using System.Text.Json;
 using StudentSyncApi;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5080");
+var securityDirectory = builder.Configuration["SecurityDirectory"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "data", "security");
+using var serverCertificate = DevelopmentCertificates.LoadOrCreate(securityDirectory);
+if (args.Contains("--setup-security"))
+{
+    var output = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "Resources", "Security", "auth-root.cer"));
+    Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+    File.Copy(Path.Combine(securityDirectory, "auth-root.cer"), output, overwrite: true);
+    Console.WriteLine($"Public development CA exported to: {output}");
+    return;
+}
+builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5080;https://127.0.0.1:5443");
+builder.WebHost.ConfigureKestrel(options => options.ConfigureHttpsDefaults(https => https.ServerCertificate = serverCertificate));
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(securityDirectory, "token-keys")))
+    .ProtectKeysWithCertificate(serverCertificate).UnprotectKeysWithAnyCertificate(serverCertificate)
+    .SetApplicationName("StudentCabinet.LocalApi");
+builder.Services.AddSingleton<AuthTokenService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("login", context =>
+    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new()
+    { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.PropertyNameCaseInsensitive = true);
 builder.Services.AddSingleton(new SyncStore(builder.Configuration["DataDirectory"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "data")));
 var app = builder.Build();
+app.UseRateLimiter();
 await app.Services.GetRequiredService<SyncStore>().InitializeAsync();
+
+app.MapPost("/auth/login", (HttpRequest request, LoginRequest input, AuthTokenService auth) =>
+{
+    if (!request.IsHttps) return Results.Json(new { error = "HTTPS is required." }, statusCode: 426);
+    if (input.Username?.Length > 100 || input.Password?.Length > 200) return Results.BadRequest();
+    var result = auth.Login(input);
+    return result is null ? Results.Unauthorized() : Results.Ok(result);
+}).RequireRateLimiting("login");
+app.MapGet("/auth/me", (HttpRequest request, AuthTokenService auth) =>
+{
+    if (!request.IsHttps) return Results.Json(new { error = "HTTPS is required." }, statusCode: 426);
+    var profile = auth.Validate(AuthTokenService.GetBearer(request));
+    return profile is null ? Results.Unauthorized() : Results.Ok(profile);
+});
+app.MapPost("/auth/logout", (HttpRequest request, AuthTokenService auth) =>
+{
+    if (!request.IsHttps) return Results.Json(new { error = "HTTPS is required." }, statusCode: 426);
+    auth.Revoke(AuthTokenService.GetBearer(request));
+    return Results.NoContent();
+});
 
 app.MapGet("/", () => Results.Ok(new
 {

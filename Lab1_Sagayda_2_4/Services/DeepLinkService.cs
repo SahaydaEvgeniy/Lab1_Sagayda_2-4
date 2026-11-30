@@ -30,6 +30,12 @@ public class DeepLinkService
         _ = ProcessPendingLinksAsync();
     }
 
+    public void ResetShell()
+    {
+        _shell = null;
+        _pendingLinks.Clear();
+    }
+
     private async Task ProcessPendingLinksAsync()
     {
         // Cold-start links wait until the main page and Shell navigation are ready.
@@ -39,7 +45,7 @@ public class DeepLinkService
         _isProcessing = true;
         try
         {
-            while (_pendingLinks.TryDequeue(out var uri))
+            while (_shell is not null && _pendingLinks.TryDequeue(out var uri))
             {
                 try
                 {
@@ -78,6 +84,7 @@ public class DeepLinkService
         }
 
         var student = await _repository.GetByIdAsync(id);
+        if (_shell != shell) return;
         if (student is null)
         {
             await shell.DisplayAlertAsync("Студента не знайдено",

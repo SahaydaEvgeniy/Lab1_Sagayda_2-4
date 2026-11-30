@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewModels="clr-namespace:Lab1_Sagayda_2_4.ViewModels"
+             x:Class="Lab1_Sagayda_2_4.Views.LoginPage"
+             x:DataType="viewModels:LoginViewModel" Title="Вхід">
+    <ScrollView>
+        <VerticalStackLayout Padding="30" Spacing="16" MaximumWidthRequest="500" HorizontalOptions="Fill">
+            <Label Text="Особистий кабінет студента" FontSize="26" FontAttributes="Bold" />
+            <Label Text="Увійдіть до свого облікового запису" />
+            <Label Text="Логін" />
+            <Entry Text="{Binding Username}" Placeholder="Введіть логін" MaxLength="100" IsReadOnly="{Binding IsBusy}" />
+            <Label Text="Пароль" />
+            <Entry Text="{Binding Password}" Placeholder="Введіть пароль" IsPassword="True" MaxLength="200"
+                   ReturnType="Go" ReturnCommand="{Binding LoginCommand}" IsReadOnly="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}"
+                   TextColor="{AppThemeBinding Light=#B3261E, Dark=#FFB4AB}" />
+            <Button Text="Увійти" Command="{Binding LoginCommand}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="Навчальні облікові записи" FontAttributes="Bold" />
+            <Label Text="Адміністратор: admin / Admin123!" />
+            <Label Text="Студент: student / Student123!" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

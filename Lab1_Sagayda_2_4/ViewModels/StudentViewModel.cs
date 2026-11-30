@@ -33,6 +33,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
             ((Command)DeleteStudentCommand).ChangeCanExecute();
             ((Command)OpenDetailsCommand).ChangeCanExecute();
             ((Command)OpenSettingsCommand).ChangeCanExecute();
+            ((Command)OpenInspectionsCommand).ChangeCanExecute();
             ((Command)SyncCommand).ChangeCanExecute();
         }
     }
@@ -49,6 +50,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
     public ICommand LoadCommand { get; }
 
     public ICommand OpenSettingsCommand { get; }
+    public ICommand OpenInspectionsCommand { get; }
 
     public ICommand AddStudentCommand { get; }
 
@@ -60,6 +62,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
     {
         _appStateService = appStateService;
         _repository = repository;
+        OpenInspectionsCommand = new Command(async () => await RunOperationAsync(() => Shell.Current.GoToAsync("inspections"), "Не вдалося відкрити акти огляду."), () => !IsBusy);
         _logger = logger;
         _authorization = authorization;
         CheckAdminAccessCommand = new Command(async () =>

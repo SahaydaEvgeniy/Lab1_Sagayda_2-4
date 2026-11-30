@@ -28,5 +28,11 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Камера потрібна для фотофіксації дефекту вагона.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Галерея потрібна для вибору фото дефекту вагона.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Місцеперебування потрібне для збереження місця огляду вагона.</string>
 </dict>
 </plist>

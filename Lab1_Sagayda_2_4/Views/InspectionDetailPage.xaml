@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Lab1_Sagayda_2_4.ViewModels" x:Class="Lab1_Sagayda_2_4.Views.InspectionDetailPage"
+             x:DataType="vm:InspectionDetailViewModel" Title="Деталі акта огляду">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="14">
+            <Label Text="Акт огляду вагона" FontSize="26" FontAttributes="Bold" />
+            <Label Text="{Binding StatusMessage}" />
+            <Label Text="Номер вагона" FontAttributes="Bold" />
+            <Label Text="{Binding Inspection.WagonNumber}" />
+            <Label Text="Дата огляду" FontAttributes="Bold" />
+            <Label Text="{Binding Inspection.DateText}" />
+            <Label Text="Опис дефекту" FontAttributes="Bold" />
+            <Label Text="{Binding Inspection.DefectDescription}" />
+            <Image Source="{Binding Inspection.PhotoPath}" IsVisible="{Binding Inspection.HasPhoto}" HeightRequest="260" Aspect="AspectFit" />
+            <Label Text="Координати місця огляду" FontAttributes="Bold" />
+            <Label Text="{Binding Inspection.CoordinatesText}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Lab1_Sagayda_2_4.ViewModels" xmlns:models="clr-namespace:Lab1_Sagayda_2_4.Models"
+             x:Class="Lab1_Sagayda_2_4.Views.InspectionsPage" x:DataType="vm:InspectionsViewModel" Title="Огляди вагонів">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="14">
+            <Label Text="Акти огляду вагонів" FontSize="26" FontAttributes="Bold" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding StatusMessage}" IsVisible="{Binding HasStatus}" />
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding CanCreate}">
+                <Label Text="Новий акт огляду" FontSize="22" FontAttributes="Bold" />
+                <Label Text="Номер вагона" />
+                <Entry Text="{Binding WagonNumber}" Placeholder="Наприклад, 12345678" MaxLength="32" IsReadOnly="{Binding IsBusy}" />
+                <Label Text="Опис дефекту" />
+                <Editor Text="{Binding DefectDescription}" Placeholder="Опишіть виявлений дефект" MaxLength="2000" AutoSize="TextChanges" MinimumHeightRequest="90" IsReadOnly="{Binding IsBusy}" />
+                <Button Text="Зробити фото" Command="{Binding TakePhotoCommand}" />
+                <Button Text="Обрати фото з галереї" Command="{Binding PickPhotoCommand}" />
+                <Image Source="{Binding PhotoPath}" IsVisible="{Binding HasPhoto}" HeightRequest="200" Aspect="AspectFit" />
+                <Button Text="Визначити місцеперебування" Command="{Binding GetLocationCommand}" />
+                <Label Text="{Binding CoordinatesText}" />
+                <Label Text="Для збереження потрібні номер вагона, опис дефекту, фото та координати." FontSize="12" />
+                <Button Text="Зберегти акт огляду" Command="{Binding SaveCommand}" />
+            </VerticalStackLayout>
+            <Label Text="Збережені акти" FontSize="22" FontAttributes="Bold" />
+            <Button Text="Оновити список актів" Command="{Binding ReloadCommand}" />
+            <Label Text="{Binding Inspections.Count, StringFormat='Кількість актів: {0}'}" />
+            <CollectionView ItemsSource="{Binding Inspections}" HeightRequest="360" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:WagonInspection">
+                        <Border Padding="12" Margin="0,5" Stroke="Gray" StrokeShape="RoundRectangle 8">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{Binding WagonNumber, StringFormat='Вагон: {0}'}" FontAttributes="Bold" />
+                                <Label Text="{Binding DateText}" />
+                                <Label Text="{Binding DefectDescription}" MaxLines="2" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding CoordinatesText}" />
+                                <Button Text="Деталі акта" CommandParameter="{Binding .}"
+                                    Command="{Binding OpenDetailsCommand, Source={RelativeSource AncestorType={x:Type vm:InspectionsViewModel}}, x:DataType=vm:InspectionsViewModel}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -111,6 +111,7 @@
 
             </VerticalStackLayout>
 
+            <Button Text="Огляди вагонів" Command="{Binding OpenInspectionsCommand}" />
             <Button Text="Перевірити права адміністратора" Command="{Binding CheckAdminAccessCommand}" />
 
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">

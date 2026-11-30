@@ -79,6 +79,18 @@ namespace Lab1_Sagayda_2_4
                     Path.Combine(FileSystem.Current.AppDataDirectory, "students.db3"),
                     services.GetRequiredService<IStudentCardProtection>(),
                     services.GetRequiredService<ILogger<Repositories.StudentRepository>>()));
+            builder.Services.AddSingleton<Microsoft.Maui.Media.IMediaPicker>(Microsoft.Maui.Media.MediaPicker.Default);
+            builder.Services.AddSingleton<Microsoft.Maui.Devices.Sensors.IGeolocation>(Microsoft.Maui.Devices.Sensors.Geolocation.Default);
+            builder.Services.AddSingleton<IPermissionService, PermissionService>();
+            builder.Services.AddSingleton<IInspectionPhotoService, InspectionPhotoService>();
+            builder.Services.AddSingleton<IDeviceLocationService, DeviceLocationService>();
+            builder.Services.AddSingleton<Repositories.IInspectionRepository>(services =>
+                new Repositories.InspectionRepository(Path.Combine(FileSystem.Current.AppDataDirectory, "inspections.db3"),
+                    services.GetRequiredService<ILogger<Repositories.InspectionRepository>>()));
+            builder.Services.AddTransient<InspectionsViewModel>();
+            builder.Services.AddTransient<InspectionsPage>();
+            builder.Services.AddTransient<InspectionDetailViewModel>();
+            builder.Services.AddTransient<InspectionDetailPage>();
             builder.Services.AddSingleton<ThemeService>();
             builder.Services.AddSingleton<DeepLinkService>();
             builder.Services.AddSingleton<Microsoft.Maui.Networking.IConnectivity>(Microsoft.Maui.Networking.Connectivity.Current);

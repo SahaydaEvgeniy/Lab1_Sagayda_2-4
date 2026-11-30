@@ -13,13 +13,17 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
     private readonly ILogger<SyncService> _logger;
     private readonly HttpClient _httpClient;
     private readonly IConnectivity _connectivity;
+    private readonly ISessionService _session;
+    private readonly IAuthService _auth;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
     private CancellationTokenSource _lifetime = new();
     private bool _started;
     private int _countRevision;
 
-    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity, ILogger<SyncService> logger)
+    public SyncService(IStudentRepository repository, HttpClient httpClient, IConnectivity connectivity, ILogger<SyncService> logger, ISessionService session, IAuthService auth)
     {
+        _session = session;
+        _auth = auth;
         _repository = repository;
         _logger = logger;
         _httpClient = httpClient;
@@ -80,6 +84,12 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
 
     public async Task SynchronizeAsync()
     {
+        if (!_session.IsInRole(Models.UserRole.Administrator))
+        {
+            SetState(false, "Надсилати зміни може лише адміністратор. Чергу збережено.");
+            await RefreshPendingCountAsync();
+            return;
+        }
         var token = _lifetime.Token;
         try { await _syncLock.WaitAsync(token); }
         catch (OperationCanceledException) { return; }
@@ -116,7 +126,14 @@ public sealed class SyncService : INotifyPropertyChanged, IDisposable
                     var timestamp = new DateTimeOffset(DateTime.SpecifyKind(change.CreatedAtUtc, DateTimeKind.Utc));
                     var request = new SyncRequest(change.OperationId, change.StudentId, change.EntityType,
                         change.Operation, change.PayloadJson, timestamp);
-                    using var response = await _httpClient.PostAsJsonAsync("sync/operations", request, token);
+                    if (!_session.IsInRole(Models.UserRole.Administrator))
+                        throw new OperationCanceledException(token);
+                    var accessToken = await _auth.GetTokenAsync();
+                    if (string.IsNullOrEmpty(accessToken)) throw new HttpRequestException("Session token is missing.", null, System.Net.HttpStatusCode.Unauthorized);
+                    using var message = new HttpRequestMessage(HttpMethod.Post, "sync/operations")
+                    { Content = JsonContent.Create(request) };
+                    message.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+                    using var response = await _httpClient.SendAsync(message, token);
                     if (!response.IsSuccessStatusCode)
                         throw new HttpRequestException($"Server returned HTTP {(int)response.StatusCode}.", null, response.StatusCode);
 

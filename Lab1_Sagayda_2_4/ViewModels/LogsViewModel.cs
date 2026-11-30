@@ -9,6 +9,7 @@ namespace Lab1_Sagayda_2_4.ViewModels;
 
 public sealed class LogsViewModel : INotifyPropertyChanged
 {
+    private readonly AuthorizationService _authorization;
     private readonly LocalLogService _logs;
     private readonly ILogger<LogsViewModel> _logger;
     private CancellationTokenSource? _loading;
@@ -45,8 +46,9 @@ public sealed class LogsViewModel : INotifyPropertyChanged
     public bool ShowEmpty => !IsBusy && !HasError && Entries.Count == 0;
     public string Summary => $"Показано записів: {Entries.Count}. Останні 200 для обраного рівня, новіші зверху.";
 
-    public LogsViewModel(LocalLogService logs, ILogger<LogsViewModel> logger)
+    public LogsViewModel(LocalLogService logs, ILogger<LogsViewModel> logger, AuthorizationService authorization)
     {
+        _authorization = authorization;
         _logs = logs;
         _logger = logger;
         RefreshCommand = new Command(async () => await LoadAsync(), () => !IsBusy);
@@ -54,6 +56,13 @@ public sealed class LogsViewModel : INotifyPropertyChanged
 
     public async Task LoadAsync()
     {
+        if (!_authorization.CanManageStudents)
+        {
+            CancelLoading();
+            Entries.Clear();
+            await _authorization.RequireAdministratorAsync();
+            return;
+        }
         _loading?.Cancel();
         using var request = new CancellationTokenSource();
         _loading = request;
@@ -69,7 +78,7 @@ public sealed class LogsViewModel : INotifyPropertyChanged
                 "Error" => "ERR", "Critical" => "FTL", _ => null
             };
             var entries = await _logs.ReadLatestAsync(level, cancellationToken: request.Token);
-            if (request.IsCancellationRequested) return;
+            if (request.IsCancellationRequested || !_authorization.CanManageStudents) return;
             Entries.Clear();
             foreach (var entry in entries) Entries.Add(entry);
             Notify(nameof(Summary));

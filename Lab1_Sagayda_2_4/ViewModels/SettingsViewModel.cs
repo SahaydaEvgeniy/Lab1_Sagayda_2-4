@@ -11,6 +11,9 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly ExceptionDiagnosticsService _diagnostics;
     private readonly ILogger<SettingsViewModel> _logger;
     public CrashReportingService CrashReporting { get; }
+    private readonly AuthorizationService _authorization;
+    public bool CanViewDiagnostics => _authorization.CanManageStudents;
+    public bool CanRunDiagnostics => CanViewDiagnostics && IsDebugBuild;
     private bool _isTesting;
     private readonly IAuthService _auth;
     private bool _isLoggingOut;
@@ -18,12 +21,13 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     public SettingsViewModel(ThemeService themeService, ExceptionDiagnosticsService diagnostics,
         ILogger<SettingsViewModel> logger, CrashReportingService crashReporting,
-        IAuthService auth, ISessionService session)
+        IAuthService auth, ISessionService session, AuthorizationService authorization)
     {
         _themeService = themeService;
         _diagnostics = diagnostics;
         _logger = logger;
         _auth = auth;
+        _authorization = authorization;
         SessionDescription = $"Користувач: {session.Username}. Роль: {(session.CurrentRole == Models.UserRole.Administrator ? "Адміністратор" : "Студент")}";
         LogoutCommand = new Command(async () => await LogoutAsync(), () => !_isLoggingOut);
         CrashReporting = crashReporting;
@@ -31,13 +35,14 @@ public class SettingsViewModel : INotifyPropertyChanged
             await Shell.Current.GoToAsync(".."));
         OpenLogsCommand = new Command(async () =>
         {
+            if (!await _authorization.RequireAdministratorAsync()) return;
             try { await Shell.Current.GoToAsync("logs"); }
             catch (Exception ex) { _logger.LogError(ex, "Failed to open local log viewer"); }
         });
-        TestTaskExceptionCommand = new Command(async () => await TestExceptionAsync(false), () => !IsTesting);
-        TestFatalExceptionCommand = new Command(async () => await TestExceptionAsync(true), () => !IsTesting);
+        TestTaskExceptionCommand = new Command(async () => await TestExceptionAsync(false), () => CanRunDiagnostics && !IsTesting);
+        TestFatalExceptionCommand = new Command(async () => await TestExceptionAsync(true), () => CanRunDiagnostics && !IsTesting);
         TestFirebaseCrashCommand = new Command(async () => await TestFirebaseCrashAsync(),
-            () => !IsTesting && IsDebugBuild && CrashReporting.IsEnabled);
+            () => CanRunDiagnostics && !IsTesting && CrashReporting.IsEnabled);
     }
 
     public ICommand GoBackCommand { get; }
@@ -64,6 +69,7 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     private async Task TestFirebaseCrashAsync()
     {
+        if (!await _authorization.RequireAdministratorAsync()) return;
         var shell = Shell.Current;
         if (!IsDebugBuild || IsTesting || !CrashReporting.IsEnabled || shell?.Window is null) return;
         IsTesting = true;
@@ -71,7 +77,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         {
             if (await shell.DisplayAlertAsync("Тест Firebase Crashlytics",
                 "Застосунок навмисно закриється. Після цього відкрийте його знову з інтернетом для надсилання звіту.",
-                "Викликати краш", "Скасувати"))
+                "Викликати краш", "Скасувати") && await _authorization.RequireAdministratorAsync())
                 CrashReporting.TestCrash();
         }
         catch (Exception ex) { _logger.LogError(ex, "Firebase diagnostic crash could not start"); }
@@ -105,6 +111,7 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     private async Task TestExceptionAsync(bool fatal)
     {
+        if (!await _authorization.RequireAdministratorAsync()) return;
         var shell = Shell.Current;
         if (!IsDebugBuild || IsTesting || shell?.Window is null)
             return;
@@ -117,7 +124,7 @@ public class SettingsViewModel : INotifyPropertyChanged
                 var confirmed = await shell.DisplayAlertAsync("Тест аварійного завершення",
                     "Застосунок навмисно закриється. Збережіть редаговані дані перед тестом. Продовжити?",
                     "Викликати краш", "Скасувати");
-                if (confirmed)
+                if (confirmed && await _authorization.RequireAdministratorAsync())
                     _diagnostics.TestFatalException();
             }
             else

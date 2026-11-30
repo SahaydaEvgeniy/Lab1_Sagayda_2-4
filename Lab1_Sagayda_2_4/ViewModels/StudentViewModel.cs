@@ -16,6 +16,9 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     private readonly IStudentRepository _repository;
     private readonly ILogger<StudentViewModel> _logger;
+    private readonly AuthorizationService _authorization;
+    public bool CanManageStudents => _authorization.CanManageStudents;
+    public ICommand CheckAdminAccessCommand { get; }
     private bool _isBusy;
 
     public bool IsBusy
@@ -53,11 +56,17 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     public ICommand DeleteStudentCommand { get; }
 
-    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService, ILogger<StudentViewModel> logger)
+    public StudentViewModel(IAppStateService appStateService, IStudentRepository repository, SyncService syncService, ILogger<StudentViewModel> logger, AuthorizationService authorization)
     {
         _appStateService = appStateService;
         _repository = repository;
         _logger = logger;
+        _authorization = authorization;
+        CheckAdminAccessCommand = new Command(async () =>
+        {
+            if (await _authorization.RequireAdministratorAsync())
+                await Shell.Current.DisplayAlertAsync("Доступ дозволено", "Ви маєте права адміністратора.", "OK");
+        });
         Sync = syncService;
         Students = appStateService.Students;
         LoadCommand = new Command(async () => await RunOperationAsync(LoadStudentsAsync,
@@ -163,6 +172,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     private async Task AddStudentAsync()
     {
+        if (!await _authorization.RequireAdministratorAsync()) return;
         var student = new Student
         {
             FullName = FullName,
@@ -183,6 +193,7 @@ public class StudentViewModel : INotifyPropertyChanged, IQueryAttributable
 
     private async Task DeleteStudentAsync(Student? student)
     {
+        if (!await _authorization.RequireAdministratorAsync()) return;
         if (student is not null)
         {
             var deleted = await _repository.DeleteAsync(student);

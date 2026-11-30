@@ -60,6 +60,7 @@
                 HorizontalOptions="Center"
                 Text="Особистий кабінет студента" />
 
+            <VerticalStackLayout Spacing="18" IsVisible="{Binding CanManageStudents}">
             <Label Text="ПІБ студента" />
 
             <Label
@@ -108,6 +109,10 @@
                 Command="{Binding AddStudentCommand}"
                 Text="Додати студента" />
 
+            </VerticalStackLayout>
+
+            <Button Text="Перевірити права адміністратора" Command="{Binding CheckAdminAccessCommand}" />
+
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <Label
                     FontAttributes="Bold"
@@ -124,7 +129,7 @@
             <Label
                 Text="Зміни зберігаються на пристрої до синхронізації."
                 FontSize="12" />
-            <Button Text="Синхронізувати" Command="{Binding SyncCommand}" />
+            <Button IsVisible="{Binding CanManageStudents}" Text="Синхронізувати" Command="{Binding SyncCommand}" />
             <ActivityIndicator IsRunning="{Binding Sync.IsSynchronizing}" IsVisible="{Binding Sync.IsSynchronizing}" />
             <Label Text="{Binding Sync.StatusMessage}" />
 
@@ -183,6 +188,7 @@
                                         TextColor="White"
                                         Command="{Binding DeleteStudentCommand, Source={RelativeSource AncestorType={x:Type viewModels:StudentViewModel}}, x:DataType=viewModels:StudentViewModel}"
                                         CommandParameter="{Binding .}"
+                                        IsVisible="{Binding CanManageStudents, Source={RelativeSource AncestorType={x:Type viewModels:StudentViewModel}}, x:DataType=viewModels:StudentViewModel}"
                                         Text="Видалити" />
 
                                 </Grid>

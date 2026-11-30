@@ -34,6 +34,7 @@ builder.Services.AddSingleton(new SyncStore(builder.Configuration["DataDirectory
     ?? Path.Combine(builder.Environment.ContentRootPath, "data")));
 var app = builder.Build();
 app.UseRateLimiter();
+app.UseMiddleware<StudentAuthorizationMiddleware>();
 await app.Services.GetRequiredService<SyncStore>().InitializeAsync();
 
 app.MapPost("/auth/login", (HttpRequest request, LoginRequest input, AuthTokenService auth) =>

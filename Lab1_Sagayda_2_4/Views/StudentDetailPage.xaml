@@ -40,14 +40,14 @@
             <Label Text="Номер студентського квитка" />
             <Entry
                 Text="{Binding StudentCardNumber, Mode=TwoWay}"
-                IsReadOnly="{Binding IsBusy}"
+                IsReadOnly="{Binding IsReadOnly}"
                 MaxLength="64"
                 Placeholder="Необов’язкове поле" />
 
             <Label Text="Середній бал" />
             <Label Text="{Binding AverageScore, StringFormat='{0:F2}'}" />
 
-            <HorizontalStackLayout Spacing="12">
+            <HorizontalStackLayout Spacing="12" IsVisible="{Binding CanManageStudents}">
                 <Button
                     Text="−"
                     FontSize="24"
@@ -63,6 +63,7 @@
             </HorizontalStackLayout>
 
             <Button
+                IsVisible="{Binding CanManageStudents}"
                 Command="{Binding SaveCommand}"
                 Text="Зберегти" />
 

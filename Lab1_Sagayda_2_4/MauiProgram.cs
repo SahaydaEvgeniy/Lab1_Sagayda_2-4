@@ -59,6 +59,7 @@ namespace Lab1_Sagayda_2_4
                     ? "https://10.0.2.2:5443/" : "https://127.0.0.1:5443/"), bytes.ToArray());
             });
             builder.Services.AddSingleton<IAuthService, AuthService>();
+            builder.Services.AddSingleton<AuthorizationService>();
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddSingleton<Microsoft.Maui.Storage.ISecureStorage>(Microsoft.Maui.Storage.SecureStorage.Default);
@@ -71,12 +72,8 @@ namespace Lab1_Sagayda_2_4
             builder.Services.AddSingleton<ThemeService>();
             builder.Services.AddSingleton<DeepLinkService>();
             builder.Services.AddSingleton<Microsoft.Maui.Networking.IConnectivity>(Microsoft.Maui.Networking.Connectivity.Current);
-            builder.Services.AddSingleton(new HttpClient
-            {
-                BaseAddress = new Uri(DeviceInfo.Platform == DevicePlatform.Android
-                    ? "http://10.0.2.2:5080/" : "http://127.0.0.1:5080/"),
-                Timeout = TimeSpan.FromSeconds(10)
-            });
+            builder.Services.AddSingleton<HttpClient>(services =>
+                ((AuthenticationApi)services.GetRequiredService<IAuthenticationApi>()).Client);
             builder.Services.AddSingleton<SyncService>();
             builder.Services.AddSingleton<ExceptionDiagnosticsService>();
             builder.Services.AddSingleton<CrashReportingService>();

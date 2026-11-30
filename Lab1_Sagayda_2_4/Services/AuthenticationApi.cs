@@ -17,6 +17,7 @@ public interface IAuthenticationApi
 public sealed class AuthenticationApi : IAuthenticationApi, IDisposable
 {
     private readonly HttpClient _client;
+    internal HttpClient Client => _client;
     private readonly X509Certificate2 _root;
 
     public AuthenticationApi(Uri baseAddress, byte[] trustedRoot)

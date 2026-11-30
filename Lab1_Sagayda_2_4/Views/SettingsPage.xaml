@@ -27,9 +27,9 @@
 
             <Label Text="{Binding ThemeDescription}" />
             <Label Text="Вибір зберігається автоматично та застосовується до всіх сторінок." />
-            <Button Command="{Binding OpenLogsCommand}" Text="Журнал застосунку" />
+            <Button IsVisible="{Binding CanViewDiagnostics}" Command="{Binding OpenLogsCommand}" Text="Журнал застосунку" />
 
-            <VerticalStackLayout IsVisible="{Binding IsDebugBuild}" Spacing="12">
+            <VerticalStackLayout IsVisible="{Binding CanRunDiagnostics}" Spacing="12">
                 <Label FontAttributes="Bold" FontSize="22" Text="Діагностика (Debug)" />
                 <Label Text="{Binding CrashReporting.Status}" />
                 <Button Text="Тестовий краш Firebase (Android)" Command="{Binding TestFirebaseCrashCommand}"

@@ -15,6 +15,9 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
     private string _studentCardNumber = string.Empty;
     private readonly IStudentRepository _repository;
     private readonly ILogger<StudentDetailViewModel> _logger;
+    private readonly AuthorizationService _authorization;
+    public bool CanManageStudents => _authorization.CanManageStudents;
+    public bool IsReadOnly => IsBusy || !CanManageStudents;
     private bool _isBusy;
 
     public bool IsBusy
@@ -24,6 +27,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
         {
             _isBusy = value;
             OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(IsReadOnly));
             ((Command)SaveCommand).ChangeCanExecute();
             ((Command)GoBackCommand).ChangeCanExecute();
             ((Command)DecreaseScoreCommand).ChangeCanExecute();
@@ -44,19 +48,20 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
 
     public ICommand CopyLinkCommand { get; }
 
-    public StudentDetailViewModel(IAppStateService appStateService, IStudentRepository repository, ILogger<StudentDetailViewModel> logger)
+    public StudentDetailViewModel(IAppStateService appStateService, IStudentRepository repository, ILogger<StudentDetailViewModel> logger, AuthorizationService authorization)
     {
         _appStateService = appStateService;
         _repository = repository;
         _logger = logger;
+        _authorization = authorization;
         CopyLinkCommand = new Command(async () =>
             await Clipboard.Default.SetTextAsync(StudentLink),
             () => _originalStudent is not null);
         DecreaseScoreCommand = new Command(
-            () => AverageScore = Math.Max(0, Math.Round(AverageScore - 0.1, 2)),
+            () => { if (CanManageStudents) AverageScore = Math.Max(0, Math.Round(AverageScore - 0.1, 2)); },
             () => !IsBusy && AverageScore > 0);
         IncreaseScoreCommand = new Command(
-            () => AverageScore = Math.Min(5, Math.Round(AverageScore + 0.1, 2)),
+            () => { if (CanManageStudents) AverageScore = Math.Min(5, Math.Round(AverageScore + 0.1, 2)); },
             () => !IsBusy && AverageScore < 5);
         GoBackCommand = new Command(async () =>
             await RunOperationAsync(() => Shell.Current.GoToAsync(".."),
@@ -160,6 +165,7 @@ public class StudentDetailViewModel : IQueryAttributable, INotifyPropertyChanged
 
     private async Task SaveStudentAsync()
     {
+        if (!await _authorization.RequireAdministratorAsync()) return;
         if (_originalStudent is null)
             return;
 

@@ -55,8 +55,12 @@ namespace Lab1_Sagayda_2_4
                     ?? throw new InvalidOperationException("Run the API --setup-security command before building the app.");
                 using var bytes = new MemoryStream();
                 resource.CopyTo(bytes);
+                using var pinResource = typeof(App).Assembly.GetManifestResourceStream("StudentCabinet.AuthServerPin.txt")
+                    ?? throw new InvalidOperationException("Run the API --setup-security command to export the server pin.");
+                using var pinReader = new StreamReader(pinResource);
+                var pin = pinReader.ReadToEnd();
                 return new AuthenticationApi(new Uri(DeviceInfo.Platform == DevicePlatform.Android
-                    ? "https://10.0.2.2:5443/" : "https://127.0.0.1:5443/"), bytes.ToArray());
+                    ? "https://10.0.2.2:5443/" : "https://127.0.0.1:5443/"), bytes.ToArray(), pin);
             });
             builder.Services.AddSingleton<IAuthService, AuthService>();
             builder.Services.AddSingleton<AuthorizationService>();

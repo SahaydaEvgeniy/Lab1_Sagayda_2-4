@@ -13,7 +13,12 @@ if (args.Contains("--setup-security"))
     var output = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "Resources", "Security", "auth-root.cer"));
     Directory.CreateDirectory(Path.GetDirectoryName(output)!);
     File.Copy(Path.Combine(securityDirectory, "auth-root.cer"), output, overwrite: true);
+    var pin = Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(
+        serverCertificate.PublicKey.ExportSubjectPublicKeyInfo()));
+    var pinPath = Path.Combine(Path.GetDirectoryName(output)!, "auth-server-pin.txt");
+    File.WriteAllText(pinPath, pin);
     Console.WriteLine($"Public development CA exported to: {output}");
+    Console.WriteLine($"Public server SPKI pin exported to: {pinPath}");
     return;
 }
 builder.WebHost.UseUrls(builder.Configuration["urls"] ?? "http://127.0.0.1:5080;https://127.0.0.1:5443");

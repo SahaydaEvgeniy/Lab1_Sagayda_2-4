@@ -66,6 +66,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<EmbeddedResource Include="Resources\Security\auth-server-pin.txt" LogicalName="StudentCabinet.AuthServerPin.txt" Condition="Exists('Resources\Security\auth-server-pin.txt')" />
 		<EmbeddedResource Include="Resources\Security\auth-root.cer" LogicalName="StudentCabinet.AuthRoot.cer" Condition="Exists('Resources\Security\auth-root.cer')" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
